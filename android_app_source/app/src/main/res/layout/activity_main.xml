@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0b0e14">
+
+    <!-- Ana İçerik Bloğu -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <!-- Logo / Icon -->
+        <ImageView
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:src="@android:drawable/ic_dialog_info"
+            app:tint="#3b82f6"
+            android:layout_marginBottom="20dp" />
+
+        <!-- Başlık -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="NOTIFIER"
+            android:textColor="#f8fafc"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.05"
+            android:layout_marginBottom="6dp" />
+
+        <!-- Alt Bilgi -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Arka planda sessizce izleniyor"
+            android:textColor="#94a3b8"
+            android:textSize="14sp"
+            android:layout_marginBottom="40dp" />
+
+        <!-- Modern İşlem Butonu -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPermission"
+            android:layout_width="220dp"
+            android:layout_height="60dp"
+            android:text="İZİNLERİ YÖNET"
+            android:textColor="#3b82f6"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="#0b0e14"
+            app:strokeColor="#2a3241"
+            app:strokeWidth="1.5dp"
+            app:cornerRadius="12dp"
+            app:rippleColor="#1e2532" />
+
+    </LinearLayout>
+
+    <!-- En Alt Kısım Hedef IP Bilgisi -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="30dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <!-- Yeşil küçük bağlantı noktası simülasyonu -->
+        <View
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@drawable/circle_green"
+            android:layout_marginEnd="6dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="192.168.1.101:3000"
+            android:textColor="#475569"
+            android:textSize="12sp"
+            android:letterSpacing="0.1" />
+
+    </LinearLayout>
+
+</RelativeLayout>

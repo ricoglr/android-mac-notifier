@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifier Hub</title>
+    <!-- İkonlar için FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            /* Koyu tema renk paleti (Cyber/Glassmorphism tarzı) */
+            --bg: #0b0e14;
+            --surface: #151a23;
+            --surface-hover: #1e2532;
+            --border: #2a3241;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;        /* Mavi - SMS */
+            --accent-glow: rgba(59, 130, 246, 0.2);
+            --success: #10b981;       /* Yeşil - Çağrı */
+            --success-glow: rgba(16, 185, 129, 0.2);
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg); 
+            color: var(--text-main); 
+            display: flex; 
+            justify-content: center; 
+            height: 100vh; 
+            overflow: hidden; 
+        }
+
+        /* Macbook ekranında sanki native bir mobil widget uygulaması gibi merkezde, ince ve şık durması için */
+        .app-container {
+            width: 100%;
+            max-width: 480px; /* Kompakt görünüm */
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            position: relative;
+        }
+
+        /* Üst Menü */
+        header {
+            padding: 24px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(21, 26, 35, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .brand i { color: var(--accent); }
+
+        /* Canlı Bağlantı Durumu Göstergesi (Pulsing Dot) */
+        .status-container { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.03); border: 1px solid var(--border); }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 10px var(--danger); transition: 0.3s; }
+        .dot.connected { background: var(--success); box-shadow: 0 0 10px var(--success); animation: pulse 2s infinite; }
+        @keyframes pulse { 
+            0% { box-shadow: 0 0 0 0 var(--success-glow); } 
+            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); } 
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } 
+        }
+
+        /* Araç Çubuğu (İzin ve Temizle Butonları) */
+        .action-bar { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .perm-btn {
+            background: var(--accent); color: white; border: none; padding: 8px 16px; border-radius: 8px;
+            font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 4px 15px var(--accent-glow); transition: all 0.2s;
+        }
+        .perm-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--accent-glow); }
+        
+        .clear-btn {
+            background: transparent; color: var(--text-muted); border: 1px solid var(--border);
+            padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: 0.2s;
+        }
+        .clear-btn:hover { background: var(--surface-hover); color: var(--text-main); }
+
+        /* Bildirim Akışı ve Kaydırma Çubuğu */
+        .feed { flex: 1; overflow-y: auto; padding: 0 20px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
+        .feed::-webkit-scrollbar { width: 5px; }
+        .feed::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+        .feed::-webkit-scrollbar-track { background: transparent; }
+
+        /* Bildirim Kartları - Glassmorphism & Cyber Etkisi */
+        .notification {
+            background: rgba(42, 50, 65, 0.1);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            position: relative;
+            transform-origin: top;
+            animation: slideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: all 0.2s;
+            cursor: default;
+        }
+        .notification:hover {
+            background: rgba(42, 50, 65, 0.3);
+            border-color: var(--text-muted);
+            transform: translateY(-2px);
+        }
+        
+        /* Sol Taraftaki İnce Renkli Çizgi (SMS için mavi, çağrı için yeşil) */
+        .notification::before {
+            content: ''; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px;
+            background: var(--accent); border-radius: 0 4px 4px 0; box-shadow: 0 0 8px var(--accent);
+        }
+        .notification.call::before { background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+        @keyframes slideDown { 
+            0% { opacity: 0; transform: translateY(-15px) scale(0.98); } 
+            100% { opacity: 1; transform: translateY(0) scale(1); } 
+        }
+
+        .notif-header { display: flex; justify-content: space-between; margin-bottom: 10px; align-items: center; }
+        
+        .notif-app {
+            font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent);
+            font-weight: 700; display: flex; align-items: center; gap: 6px;
+        }
+        .notification.call .notif-app { color: var(--success); }
+        
+        .notif-time { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+        .notif-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; letter-spacing: -0.2px; }
+        .notif-body { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; }
+
+        /* Boş Durum (Hiç bildirim yokken) */
+        .empty-state {
+            margin: auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: var(--border); text-align: center; gap: 15px; height: 100%;
+        }
+        .empty-state i { font-size: 4rem; margin-bottom: 10px; }
+        .empty-state p { font-size: 1rem; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <header>
+            <div class="brand">
+                <i class="fa-solid fa-satellite-dish"></i> Notifier
+            </div>
+            <!-- Bağlantı Durumu -->
+            <div class="status-container" title="Sunucu Durumu">
+                <div class="dot" id="status-dot"></div>
+            </div>
+        </header>
+
+        <div class="action-bar">
+            <button class="perm-btn" onclick="requestNotificationPermission()" id="permBtn">
+                <i class="fa-solid fa-bell"></i> Masaüstü İzni Ver
+            </button>
+            <div style="display: flex; gap: 10px; margin-left: auto;">
+                <button class="clear-btn" onclick="clearFeed()" id="clearBtn" style="display: none;">
+                    <i class="fa-solid fa-trash-can"></i> Temizle
+                </button>
+                <button class="clear-btn" onclick="shutdownServer()" style="color: var(--danger); border-color: rgba(239, 68, 68, 0.3);" title="Sunucuyu Kapat">
+                    <i class="fa-solid fa-power-off"></i> Kapat
+                </button>
+            </div>
+        </div>
+
+        <div class="feed" id="notifications">
+            <!-- Boş Ekran -->
+            <div class="empty-state" id="empty-state">
+                <i class="fa-regular fa-message"></i>
+                <p>Arka planda sessizce dinleniyor...</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const dotEl = document.getElementById('status-dot');
+        const feedEl = document.getElementById('notifications');
+        const emptyStateEl = document.getElementById('empty-state');
+        const permBtn = document.getElementById('permBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // İzinleri Kontrol Et
+        if (Notification.permission === 'granted') {
+            permBtn.style.display = 'none';
+        }
+
+        // --- Soket Olayları ---
+        socket.on('connect', () => { dotEl.classList.add('connected'); });
+        socket.on('disconnect', () => { dotEl.classList.remove('connected'); });
+
+        socket.on('new_notification', (data) => {
+            emptyStateEl.style.display = 'none';
+            permBtn.style.display = 'none'; // Geldiğine göre odaklanmaya gerek yok
+            clearBtn.style.display = 'block';
+
+            addNotificationToDOM(data);
+            showBrowserNotification(data);
+        });
+
+        // --- Fonksiyonlar ---
+        function addNotificationToDOM(data) {
+            const el = document.createElement('div');
+            
+            // Eğer veride "Çağrı" geçiyorsa class'a "call" ekle ki yeşil temaya geçsin
+            const isCall = data.type.toLowerCase().includes('çağrı');
+            el.className = `notification ${isCall ? 'call' : ''}`;
+            
+            const icon = isCall ? '<i class="fa-solid fa-phone"></i>' : '<i class="fa-solid fa-comment-sms"></i>';
+            const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+
+            el.innerHTML = `
+                <div class="notif-header">
+                    <div class="notif-app">${icon} ${data.type}</div>
+                    <div class="notif-time">${time}</div>
+                </div>
+                <div class="notif-title">${data.sender}</div>
+                <div class="notif-body">${data.message}</div>
+            `;
+            
+            feedEl.prepend(el);
+        }
+
+        function clearFeed() {
+            // Sadece notification class'lı olanları sil (empty-state kalsın)
+            const notifs = document.querySelectorAll('.notification');
+            notifs.forEach(n => n.remove());
+            emptyStateEl.style.display = 'flex';
+            clearBtn.style.display = 'none';
+        }
+
+        function requestNotificationPermission() {
+            if (!("Notification" in window)) {
+                alert("Tarayıcınız native bildirimleri desteklemiyor."); return;
+            }
+            if (Notification.permission !== "denied") {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        permBtn.style.display = 'none';
+                        new Notification("Bağlantı Kuruldu!", { 
+                            body: "Bildirimleriniz artık sessizce ekranınıza düşecek.",
+                            icon: "https://cdn-icons-png.flaticon.com/512/3119/3119338.png"
+                        });
+                    }
+                });
+            }
+        }
+
+        function showBrowserNotification(data) {
+            if (Notification.permission === "granted") {
+                const icon = data.type.toLowerCase().includes('çağrı') 
+                    ? 'https://cdn-icons-png.flaticon.com/512/5585/5585856.png' 
+                    : 'https://cdn-icons-png.flaticon.com/512/893/893268.png';
+                
+                new Notification(`${data.type} • ${data.sender}`, {
+                    body: data.message,
+                    icon: icon
+                });
+            }
+        }
+
+        // Sunucuyu kapatma fonksiyonu
+        function shutdownServer() {
+            if(confirm("Sunucuyu kapatmak istediğinize emin misiniz? (Tekrar açmak için Automator uygulamanıza tıklamanız gerekecek)")){
+                fetch('/api/shutdown', { method: 'POST' })
+                .then(() => {
+                    document.body.innerHTML = `
+                        <div class="empty-state" style="height: 100vh;">
+                            <i class="fa-solid fa-power-off" style="color: var(--danger); font-size: 5rem;"></i>
+                            <h2 style="color: var(--text-main); margin-top: 20px;">Sistem Kapatıldı</h2>
+                            <p>Sekmeyi kapatabilirsiniz.</p>
+                        </div>`;
+                }).catch(err => console.error(err));
+            }
+        }
+    </script>
+</body>
+</html>

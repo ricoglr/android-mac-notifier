@@ -1,0 +1,18 @@
+# Node.js
+node_modules/
+.env
+npm-debug.log
+
+# Android Studio / Gradle
+android_app_source/.gradle/
+android_app_source/build/
+android_app_source/app/build/
+android_app_source/local.properties
+android_app_source/.idea/
+*.iml
+
+# MacOS
+.DS_Store
+
+# Diğer
+*.log
